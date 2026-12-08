@@ -48,6 +48,30 @@ RSpec.describe RRF::Model do
       expect(fused_results.size).to eq(1)
     end
 
+    it "skips hits whose record no longer exists" do
+      # An index entry can outlive its row (e.g. deleted with delete_all, which
+      # skips searchkick callbacks). Rank the orphaned id first so it lands in
+      # the top `limit`.
+      missing_id = Chunk.maximum(:id) + 1
+      search_hits = [
+        { "_id" => missing_id },
+        { "_id" => chunk1.id },
+        { "_id" => chunk2.id }
+      ]
+      search_results = instance_double(Searchkick::Relation)
+      search_results.define_singleton_method(:hits) { search_hits }
+      allow(search_results).to receive(:is_a?).with(ActiveRecord::Relation).and_return(false)
+      allow(search_results).to receive(:is_a?).with(Searchkick::Relation).and_return(true)
+      allow(Chunk).to receive(:search).and_return(search_results)
+
+      es_result = Chunk.search("hello", load: false)
+
+      fused_results = Chunk.fuse(es_result, limit: 3)
+
+      expect(fused_results).to eq([chunk1, chunk2])
+      expect(fused_results).to all(respond_to(:_rrf_score))
+    end
+
     it "raises an error for unsupported result set types" do
       expect {
         Chunk.fuse(["unsupported"], limit: 1)
