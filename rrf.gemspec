@@ -37,6 +37,9 @@ Gem::Specification.new do |spec|
   spec.add_development_dependency "rspec"
   spec.add_development_dependency "elasticsearch"
   spec.add_development_dependency "faraday"
+  spec.add_development_dependency "activerecord"
+  spec.add_development_dependency "searchkick"
+  spec.add_development_dependency "sqlite3"
 
   # For more information and examples about making a new gem, check out our
   # guide at: https://bundler.io/guides/creating_gem.html
